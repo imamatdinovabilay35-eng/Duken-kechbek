@@ -1,0 +1,995 @@
+﻿`html
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Рефералдық Кешбэк Жүйесі</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+            color: #1f2937;
+        }
+        /* Тегіс өту анимациялары */
+        .tab-transition {
+            transition: all 0.2s ease-in-out;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Хабарлама терезесі (alert орнына) -->
+    <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full px-4 sm:px-0"></div>
+
+    <!-- Жоғарғы навигация (Рөлдерді ауыстыру) -->
+    <header class="bg-white border-b border-gray-200 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col sm:flex-row justify-between items-center py-3 gap-3">
+                <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center text-white font-bold text-lg">
+                        К
+                    </div>
+                    <div>
+                        <h1 class="text-base font-bold text-gray-900 leading-tight">Кешбэк & Реферал</h1>
+                        <p class="text-xs text-gray-500">Саудадан кешбэк есептеледі</p>
+                    </div>
+                </div>
+
+                <!-- Бөлімдер (Клиент / Дүкен / Админ) -->
+                <nav class="flex bg-gray-100 p-1 rounded-xl w-full sm:w-auto justify-between sm:justify-start">
+                    <button onclick="switchRole('client')" id="nav-client" class="tab-transition flex-1 sm:flex-none px-4 py-2 rounded-lg text-sm font-medium bg-white text-indigo-600 shadow-sm">
+                        1. Клиент
+                    </button>
+                    <button onclick="switchRole('store')" id="nav-store" class="tab-transition flex-1 sm:flex-none px-4 py-2 rounded-lg text-sm font-medium text-gray-600 hover:text-gray-900">
+                        2. Дүкен
+                    </button>
+                    <button onclick="switchRole('admin')" id="nav-admin" class="tab-transition flex-1 sm:flex-none px-4 py-2 rounded-lg text-sm font-medium text-gray-600 hover:text-gray-900">
+                        3. Админ
+                    </button>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <!-- Негізгі мазмұн -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- ==================== 1. КЛИЕНТ КАБИНЕТІ ==================== -->
+        <section id="view-client" class="space-y-6">
+            <!-- Клиент тақырыбы және профиль таңдау -->
+            <div class="bg-white rounded-2xl p-5 border border-gray-200 shadow-sm flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                <div>
+                    <h2 class="text-xl font-bold text-gray-900">Клиент кабинеті</h2>
+                    <p id="client-subtitle" class="text-sm text-gray-500 mt-0.5">Асан (U-101) • Шақырушы: тікелей тіркелген</p>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                    <select id="client-selector" onchange="changeCurrentClient(this.value)" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-xl focus:ring-indigo-500 focus:border-indigo-500 block p-2.5 flex-grow sm:flex-grow-0 font-medium">
+                        <!-- JS арқылы толтырылады --></select>
+                    <button onclick="openRegisterModal()" class="px-4 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-medium rounded-xl transition flex-grow sm:flex-grow-0 text-center">
+                        Шығу / Жаңа тіркелу
+                    </button>
+                </div>
+            </div>
+
+            <!-- 4 Статистикалық карточка -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <!-- Жеке реферал кодыңыз -->
+                <div class="bg-white rounded-2xl p-5 border border-gray-200 shadow-sm flex flex-col justify-between">
+                    <span class="text-xs font-medium text-gray-500">Жеке реферал кодыңыз</span>
+                    <div class="my-2 flex items-center gap-2">
+                        <span id="stat-ref-code" class="text-2xl font-bold text-indigo-600">U-101</span>
+                        <span id="stat-code-badge" class="px-2 py-0.5 text-xs font-medium rounded-full bg-green-100 text-green-700">Ашық</span>
+                    </div>
+                    <span id="stat-confirmed-sales" class="text-xs text-gray-500">Расталған сауда: 1 • Код ашық</span>
+                </div>
+
+                <!-- Жинақталған кешбэк -->
+                <div class="bg-white rounded-2xl p-5 border border-gray-200 shadow-sm flex flex-col justify-between">
+                    <span class="text-xs font-medium text-gray-500">Жинақталған кешбэк</span>
+                    <div class="my-2">
+                        <span id="stat-cashback" class="text-2xl font-bold text-gray-900">0 сўм</span>
+                    </div>
+                    <span class="text-xs text-gray-500">Шақырылғандар саудасынан</span>
+                </div>
+
+                <!-- Маған тіркелгендер -->
+                <div class="bg-white rounded-2xl p-5 border border-gray-200 shadow-sm flex flex-col justify-between">
+                    <span class="text-xs font-medium text-gray-500">Маған тіркелгендер</span>
+                    <div class="my-2">
+                        <span id="stat-referrals-count" class="text-2xl font-bold text-gray-900">0 адам</span>
+                    </div>
+                    <span class="text-xs text-gray-500">Тек сіз шақырған адамдар</span>
+                </div>
+
+                <!-- Дос шақыру -->
+                <div class="bg-white rounded-2xl p-5 border border-gray-200 shadow-sm flex flex-col justify-between">
+                    <span class="text-xs font-medium text-gray-500">Дос шақыру</span>
+                    <div class="my-2">
+                        <button onclick="openInviteModal()" class="w-full py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white font-medium text-sm rounded-xl shadow-sm transition flex items-center justify-center gap-1.5">
+                            <span>+ Дос шақыру</span>
+                        </button>
+                    </div>
+                    <span class="text-xs text-gray-500 text-center">Кодты бөлісу немесе тіркеу</span>
+                </div>
+            </div>
+
+            <!-- Сауда өтінімін жіберу -->
+            <div class="bg-white rounded-2xl p-5 border border-gray-200 shadow-sm">
+                <h3 class="text-base font-bold text-gray-900 mb-4">Сауда өтінімін жіберу</h3>
+                <form onsubmit="submitSaleRequest(event)" class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
+                    <div class="md:col-span-4">
+                        <label class="block text-xs font-medium text-gray-700 mb-1.5">Дүкенді таңдаңыз</label>
+                        <select id="sale-store-select" required class="w-full bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-xl focus:ring-indigo-500 focus:border-indigo-500 p-2.5">
+                            <!-- JS арқылы толтырылады --></select>
+                    </div>
+                    <div class="md:col-span-4">
+                        <label class="block text-xs font-medium text-gray-700 mb-1.5">Чек / Тауар атауы</label>
+                        <input type="text" id="sale-item-input" required placeholder="Мысалы: Азық-түлік" class="w-full bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-xl focus:ring-indigo-500 focus:border-indigo-500 p-2.5">
+                    </div>
+                    <div class="md:col-span-2">
+                        <label class="block text-xs font-medium text-gray-700 mb-1.5">Сауда сомасы (сўм)</label>
+                        <input type="number" id="sale-amount-input" required min="1000" step="100" placeholder="Мысалы: 200000" class="w-full bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-xl focus:ring-indigo-500 focus:border-indigo-500 p-2.5">
+                    </div>
+                    <div class="md:col-span-2">
+                        <button type="submit" class="w-full py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-sm rounded-xl shadow-sm transition">
+                            Дүкеншіге жіберу
+                        </button>
+                    </div>
+                </form>
+                <p id="sale-note-text" class="text-xs text-gray-500 mt-3">
+                    Ескерту: өз саудаңыздан 0 сўм, алғашқы расталған саудадан кейін кодыңыз ашылады.
+                </p>
+            </div>
+
+            <!-- 2 баған: Маған тіркелген адамдар және Маған есептелген кешбэктер -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Маған тіркелген адамдар -->
+                <div class="bg-white rounded-2xl p-5 border border-gray-200 shadow-sm flex flex-col">
+                    <h3 class="text-base font-bold text-gray-900">Маған тіркелген адамдар (Менің шақырғандарым)</h3>
+                    <p class="text-xs text-gray-500 mt-0.5 mb-4">Бұл жерде тек сіздің кодыңыз арқылы тіркелген қатысушылар ғана көрінеді</p>
+                    <div id="my-referrals-list" class="flex-grow">
+                        <p class="text-sm text-gray-400 py-4">Әзірге сізге ешкім тіркелмеген.</p>
+                    </div>
+                </div>
+
+                <!-- Маған есептелген кешбэктер -->
+                <div class="bg-white rounded-2xl p-5 border border-gray-200 shadow-sm flex flex-col">
+                    <h3 class="text-base font-bold text-gray-900">Маған есептелген кешбэктер</h3>
+                    <p class="text-xs text-gray-500 mt-0.5 mb-4">Тармақтағы саудалардан сізге түскен кешбэк тізімі</p>
+                    <div id="my-cashbacks-list" class="flex-grow">
+                        <p class="text-sm text-gray-400 py-4">Әзірге кешбэк түсімдері жоқ.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Менің сауда өтінімдерім -->
+            <div class="bg-white rounded-2xl p-5 border border-gray-200 shadow-sm">
+                <h3 class="text-base font-bold text-gray-900 mb-3">Менің сауда өтінімдерім</h3>
+                <div id="my-sales-list">
+                    <p class="text-sm text-gray-400">Сіз әлі сауда өтінімін жіберген жоқсыз.</p>
+                </div>
+            </div>
+
+            <!-- Кешбэкті шешуге өтінім беру -->
+            <div class="bg-white rounded-2xl p-5 border border-gray-200 shadow-sm">
+                <h3 class="text-base font-bold text-gray-900">Кешбэкті шешуге өтінім беру</h3>
+                <p class="text-xs text-gray-500 mt-0.5 mb-4">Жинақталған кешбэкті картаға/телефонға аударуға немесе дүкенде есептесуге өтінім жіберіңіз</p>
+                <form onsubmit="submitWithdrawRequest(event)" class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
+                    <div class="md:col-span-4"><label class="block text-xs font-medium text-gray-700 mb-1.5">Шығару сомасы (сўм)</label>
+                        <input type="number" id="withdraw-amount" required min="1000" step="100" placeholder="Мысалы: 10000" class="w-full bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-xl focus:ring-indigo-500 focus:border-indigo-500 p-2.5">
+                    </div>
+                    <div class="md:col-span-5">
+                        <label class="block text-xs font-medium text-gray-700 mb-1.5">Карта / Телефон / Түсініктеме</label>
+                        <input type="text" id="withdraw-details" required placeholder="Мысалы: +998 90 ... немесе дүкенде" class="w-full bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-xl focus:ring-indigo-500 focus:border-indigo-500 p-2.5">
+                    </div>
+                    <div class="md:col-span-3">
+                        <button type="submit" class="w-full py-2.5 px-4 bg-blue-600 hover:bg-blue-700 text-white font-medium text-sm rounded-xl shadow-sm transition">
+                            Өтінім жіберу
+                        </button>
+                    </div>
+                </form>
+
+                <!-- Шешу өтінімдерінің тарихы -->
+                <div id="my-withdrawals-list" class="mt-4 pt-4 border-t border-gray-100 hidden">
+                    <h4 class="text-xs font-semibold text-gray-600 uppercase tracking-wider mb-2">Шығару өтінімдерім</h4>
+                    <div id="my-withdrawals-items" class="space-y-2"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== 2. ДҮКЕН ПАНЕЛІ ==================== -->
+        <section id="view-store" class="hidden space-y-6">
+            <div class="bg-white rounded-2xl p-5 border border-gray-200 shadow-sm flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                <div>
+                    <h2 class="text-xl font-bold text-gray-900">Дүкен кабинеті</h2>
+                    <p id="store-subtitle" class="text-sm text-gray-500 mt-0.5">Береке Маркет (ST-101) • Сауда өтінімдерін растау</p>
+                </div>
+                <select id="store-selector" onchange="changeCurrentStore(this.value)" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-xl focus:ring-indigo-500 focus:border-indigo-500 block p-2.5 font-medium w-full sm:w-auto">
+                    <!-- JS арқылы толтырылады -->
+                </select>
+            </div>
+
+            <!-- Дүкен статистикасы -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div class="bg-white rounded-2xl p-5 border border-gray-200 shadow-sm">
+                    <span class="text-xs font-medium text-gray-500">Күтілудегі өтінімдер</span>
+                    <p id="store-pending-count" class="text-2xl font-bold text-amber-600 mt-1">0</p>
+                </div>
+                <div class="bg-white rounded-2xl p-5 border border-gray-200 shadow-sm">
+                    <span class="text-xs font-medium text-gray-500">Расталған сауда саны</span>
+                    <p id="store-approved-count" class="text-2xl font-bold text-emerald-600 mt-1">0</p>
+                </div>
+                <div class="bg-white rounded-2xl p-5 border border-gray-200 shadow-sm">
+                    <span class="text-xs font-medium text-gray-500">Жалпы айналым</span>
+                    <p id="store-total-volume" class="text-2xl font-bold text-gray-900 mt-1">0 сўм</p>
+                </div>
+            </div>
+
+            <!-- Келген сауда өтінімдері -->
+            <div class="bg-white rounded-2xl p-5 border border-gray-200 shadow-sm">
+                <h3 class="text-base font-bold text-gray-900 mb-4">Клиенттерден келген сауда өтінімдері</h3>
+                <div id="store-orders-list" class="space-y-3">
+                    <!-- JS арқылы толтырылады -->
+                </div>
+            </div>
+        </section><!-- ==================== 3. АДМИН ПАНЕЛІ ==================== -->
+        <section id="view-admin" class="hidden space-y-6">
+            <div class="bg-white rounded-2xl p-5 border border-gray-200 shadow-sm flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                <div>
+                    <h2 class="text-xl font-bold text-gray-900">Админ панелі</h2>
+                    <p class="text-sm text-gray-500 mt-0.5">Жүйе баптаулары, дүкендер, қатысушылар және төлемдерді басқару</p>
+                </div>
+                <button onclick="resetDemoData()" class="px-4 py-2 bg-red-50 hover:bg-red-100 text-red-600 text-xs font-semibold rounded-xl border border-red-200 transition">
+                    Деректерді бастапқы күйге келтіру
+                </button>
+            </div>
+
+            <!-- Кешбэк пайызын баптау және Жаңа дүкен қосу -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Кешбэк баптаулары -->
+                <div class="bg-white rounded-2xl p-5 border border-gray-200 shadow-sm">
+                    <h3 class="text-base font-bold text-gray-900 mb-3">Рефералдық кешбэк мөлшерлемелері</h3>
+                    <form onsubmit="saveAdminSettings(event)" class="space-y-4">
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-medium text-gray-700 mb-1">1-деңгей (Тікелей шақырушы, %)</label>
+                                <input type="number" id="admin-level1-pct" min="0" max="50" step="0.5" required class="w-full bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-xl p-2.5">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-gray-700 mb-1">2-деңгей (Жоғарғы шақырушы, %)</label>
+                                <input type="number" id="admin-level2-pct" min="0" max="50" step="0.5" required class="w-full bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-xl p-2.5">
+                            </div>
+                        </div>
+                        <button type="submit" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium rounded-xl transition">
+                            Пайыздарды сақтау
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Жаңа дүкен қосу -->
+                <div class="bg-white rounded-2xl p-5 border border-gray-200 shadow-sm">
+                    <h3 class="text-base font-bold text-gray-900 mb-3">Жаңа дүкен тіркеу</h3>
+                    <form onsubmit="addNewStore(event)" class="flex flex-col sm:flex-row gap-3 items-end">
+                        <div class="w-full">
+                            <label class="block text-xs font-medium text-gray-700 mb-1">Дүкен атауы</label>
+                            <input type="text" id="new-store-name" required placeholder="Мысалы: Алтын Дән" class="w-full bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-xl p-2.5">
+                        </div>
+                        <button type="submit" class="w-full sm:w-auto px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium rounded-xl whitespace-nowrap transition">
+                            + Дүкен қосу
+                        </button>
+                    </form>
+                    <div id="admin-stores-list" class="mt-4 flex flex-wrap gap-2"></div>
+                </div>
+            </div>
+
+            <!-- Кешбэк шешу өтінімдері -->
+            <div class="bg-white rounded-2xl p-5 border border-gray-200 shadow-sm">
+                <h3 class="text-base font-bold text-gray-900 mb-3">Кешбэк шешу өтінімдері (Төлем жасау)</h3>
+                <div id="admin-withdrawals-list" class="space-y-3"></div>
+            </div><!-- Барлық қатысушылар кестесі -->
+            <div class="bg-white rounded-2xl p-5 border border-gray-200 shadow-sm overflow-hidden">
+                <h3 class="text-base font-bold text-gray-900 mb-3">Барлық тіркелген клиенттер</h3>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm text-left text-gray-600">
+                        <thead class="text-xs text-gray-700 uppercase bg-gray-50">
+                            <tr>
+                                <th class="px-4 py-3 rounded-l-lg">Код / Аты</th>
+                                <th class="px-4 py-3">Шақырушы</th>
+                                <th class="px-4 py-3">Расталған сауда</th>
+                                <th class="px-4 py-3">Код күйі</th>
+                                <th class="px-4 py-3 rounded-r-lg">Кешбэк балансы</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admin-users-table" class="divide-y divide-gray-100"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ==================== МОДАЛЬДЫ ТЕРЕЗЕЛЕР ==================== -->
+
+    <!-- 1. Дос шақыру модалі -->
+    <div id="invite-modal" class="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-bold text-gray-900">Дос шақыру</h3>
+                <button onclick="closeModal('invite-modal')" class="text-gray-400 hover:text-gray-600 text-xl font-bold">&times;</button>
+            </div>
+            <p class="text-sm text-gray-600 mb-4">
+                Досыңыз тіркелу кезінде сіздің реферал кодыңызды енгізсе, оның әрбір расталған саудасынан сізге кешбэк есептеледі!
+            </p>
+            <div class="bg-indigo-50 border border-indigo-100 rounded-xl p-4 text-center mb-4">
+                <span class="text-xs text-indigo-600 font-medium block mb-1">Сіздің реферал кодыңыз</span>
+                <span id="modal-ref-code" class="text-3xl font-extrabold text-indigo-700 tracking-wider">U-101</span>
+            </div>
+            <div class="flex flex-col sm:flex-row gap-2">
+                <button onclick="copyRefCode()" class="flex-1 py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium rounded-xl transition">
+                    Кодты көшіру
+                </button>
+                <button onclick="quickRegisterFriend()" class="flex-1 py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium rounded-xl transition">
+                    Досты қазір тіркеу
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. Жаңа клиент тіркеу модалі -->
+    <div id="register-modal" class="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-bold text-gray-900">Жаңа клиент тіркеу</h3>
+                <button onclick="closeModal('register-modal')" class="text-gray-400 hover:text-gray-600 text-xl font-bold">&times;</button>
+            </div>
+            <form onsubmit="registerNewUser(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-medium text-gray-700 mb-1">Аты-жөні</label>
+                    <input type="text" id="reg-user-name" required placeholder="Мысалы: Марат" class="w-full bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-xl p-2.5">
+                </div>
+                <div><label class="block text-xs font-medium text-gray-700 mb-1">Шақырушы коды (міндетті емес)</label>
+                    <input type="text" id="reg-ref-code" placeholder="Мысалы: U-101" class="w-full bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-xl p-2.5 uppercase">
+                    <p class="text-xs text-gray-500 mt-1">Ескерту: Тек реферал коды «Ашық» (кемінде 1 расталған саудасы бар) қолданушы шақыра алады.</p>
+                </div>
+                <div class="flex gap-2 pt-2">
+                    <button type="button" onclick="closeModal('register-modal')" class="flex-1 py-2.5 px-4 bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-medium rounded-xl">
+                        Бас тарту
+                    </button>
+                    <button type="submit" class="flex-1 py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium rounded-xl">
+                        Тіркелу
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // ==================== БАСТАПҚЫ ДЕРЕКТЕР ЖӘНЕ КҮЙ ====================
+        const STORAGE_KEY = 'referral_cashback_system_v1';
+
+        const defaultState = {
+            currentRole: 'client',
+            currentClientId: 'U-101',
+            currentStoreId: 'ST-101',
+            settings: {
+                level1Percent: 5, // 1-деңгейлі шақырушыға 5%
+                level2Percent: 2  // 2-деңгейлі шақырушыға 2%
+            },
+            users: [
+                {
+                    id: 'U-101',
+                    name: 'Асан',
+                    referrerId: null, // Тікелей тіркелген
+                    confirmedSalesCount: 1, // Суреттегідей: Расталған сауда: 1 • Код ашық
+                    cashbackBalance: 0
+                },
+                {
+                    id: 'U-102',
+                    name: 'Үсен',
+                    referrerId: null,
+                    confirmedSalesCount: 0,
+                    cashbackBalance: 0
+                }
+            ],
+            stores: [
+                { id: 'ST-101', name: 'Береке Маркет' },
+                { id: 'ST-102', name: 'Самал Дүкені' }
+            ],
+            sales: [
+                // Бастапқы 1 расталған сауда (Асанның коды ашық болуы үшін)
+                {
+                    id: 'SL-1000',
+                    userId: 'U-101',
+                    storeId: 'ST-101',
+                    item: 'Алғашқы тіркелу саудасы',
+                    amount: 100000,
+                    status: 'approved',
+                    date: 'Бастапқы'
+                }
+            ],
+            cashbackLogs: [],
+            withdrawals: []
+        };
+
+        let state = loadState();
+
+        function loadState() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) return JSON.parse(saved);
+            } catch (e) {
+                console.error('Деректерді оқу қатесі:', e);
+            }
+            return JSON.parse(JSON.stringify(defaultState));
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            } catch (e) {
+                console.error('Сақтау қатесі:', e);
+            }
+            renderAll();
+        }
+
+        function resetDemoData() {
+            state = JSON.parse(JSON.stringify(defaultState));
+            saveState();
+            showToast('Барлық деректер бастапқы күйге келтірілді!', 'info');
+        }
+
+        // ==================== КӨМЕКШІ ФУНКЦИЯЛАР ====================
+        function formatMoney(num) {
+            return Number(num).toLocaleString('ru-RU') + ' сўм';
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');const toast = document.createElement('div');
+            const colors = {
+                success: 'bg-emerald-600 text-white',
+                error: 'bg-red-600 text-white',
+                info: 'bg-indigo-600 text-white'
+            };
+            toast.className = ${colors[type] || colors.info} px-4 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center justify-between transition-all duration-300 transform translate-y-0;
+            toast.innerHTML = <span>${message}</span>;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        function switchRole(role) {
+            state.currentRole = role;
+            saveState();
+        }
+
+        function changeCurrentClient(userId) {
+            state.currentClientId = userId;
+            saveState();
+        }
+
+        function changeCurrentStore(storeId) {
+            state.currentStoreId = storeId;
+            saveState();
+        }
+
+        function openModal(id) {
+            document.getElementById(id).classList.remove('hidden');
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+
+        // ==================== КЛИЕНТ ЛОГИКАСЫ ====================
+        function openInviteModal() {
+            const user = state.users.find(u => u.id === state.currentClientId);
+            if (!user) return;
+
+            if (user.confirmedSalesCount < 1) {
+                showToast('Дос шақыру үшін алдымен кемінде 1 сауда жасап, дүкенге растатыңыз!', 'error');
+                return;
+            }
+            document.getElementById('modal-ref-code').textContent = user.id;
+            openModal('invite-modal');
+        }
+
+        function copyRefCode() {
+            const code = document.getElementById('modal-ref-code').textContent;
+            const tempInput = document.createElement('input');
+            tempInput.value = code;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempInput);
+            showToast(Реферал код (${code}) көшірілді!, 'success');
+        }
+
+        function quickRegisterFriend() {
+            const currentCode = document.getElementById('modal-ref-code').textContent;
+            closeModal('invite-modal');
+            openRegisterModal(currentCode);
+        }
+
+        function openRegisterModal(prefillRefCode = '') {
+            document.getElementById('reg-user-name').value = '';
+            document.getElementById('reg-ref-code').value = prefillRefCode;
+            openModal('register-modal');
+        }
+
+        function registerNewUser(e) {
+            e.preventDefault();
+            const name = document.getElementById('reg-user-name').value.trim();
+            const refCodeInput = document.getElementById('reg-ref-code').value.trim().toUpperCase();
+
+            if (!name) return;
+
+            let validReferrerId = null;
+            if (refCodeInput) {
+                const referrer = state.users.find(u => u.id === refCodeInput);
+                if (!referrer) {
+                    showToast('Мұндай реферал код табылмады!', 'error');
+                    return;
+                }
+                if (referrer.confirmedSalesCount < 1) {
+                    showToast(${referrer.name} (${referrer.id}) коды әлі ашылмаған (алғашқы саудасы расталмаған)!, 'error');
+                    return;
+                }
+                validReferrerId = referrer.id;
+            }
+
+            const nextNum = 101 + state.users.length;
+            const newId = U-${nextNum};
+
+            state.users.push({
+                id: newId,
+                name: name,
+                referrerId: validReferrerId,
+                confirmedSalesCount: 0,
+                cashbackBalance: 0
+            });state.currentClientId = newId;
+            closeModal('register-modal');
+            saveState();
+            showToast(${name} (${newId}) сәтті тіркелді!, 'success');
+        }
+
+        function submitSaleRequest(e) {
+            e.preventDefault();
+            const storeId = document.getElementById('sale-store-select').value;
+            const item = document.getElementById('sale-item-input').value.trim();
+            const amount = parseFloat(document.getElementById('sale-amount-input').value);
+
+            if (!storeId  !item  isNaN(amount) || amount <= 0) return;
+
+            const newSale = {
+                id: 'SL-' + (1000 + state.sales.length),
+                userId: state.currentClientId,
+                storeId: storeId,
+                item: item,
+                amount: amount,
+                status: 'pending',
+                date: new Date().toLocaleTimeString('kk-KZ', { hour: '2-digit', minute: '2-digit' })
+            };
+
+            state.sales.unshift(newSale);
+            document.getElementById('sale-item-input').value = '';
+            document.getElementById('sale-amount-input').value = '';
+            saveState();
+            showToast('Сауда өтінімі дүкеншіге жіберілді! Расталуын күтіңіз.', 'success');
+        }
+
+        function submitWithdrawRequest(e) {
+            e.preventDefault();
+            const user = state.users.find(u => u.id === state.currentClientId);
+            const amount = parseFloat(document.getElementById('withdraw-amount').value);
+            const details = document.getElementById('withdraw-details').value.trim();
+
+            if (!user) return;
+            if (isNaN(amount) || amount <= 0) {
+                showToast('Дұрыс сома енгізіңіз!', 'error');
+                return;
+            }
+            if (amount > user.cashbackBalance) {
+                showToast(Жинақталған кешбэк жеткіліксіз! Баланс: ${formatMoney(user.cashbackBalance)}, 'error');
+                return;
+            }
+
+            // Баланстан уақытша шегеру
+            user.cashbackBalance -= amount;
+
+            state.withdrawals.unshift({
+                id: 'WD-' + (100 + state.withdrawals.length),
+                userId: user.id,
+                amount: amount,
+                details: details,
+                status: 'pending',
+                date: new Date().toLocaleTimeString('kk-KZ', { hour: '2-digit', minute: '2-digit' })
+            });
+
+            document.getElementById('withdraw-amount').value = '';
+            document.getElementById('withdraw-details').value = '';
+            saveState();
+            showToast('Кешбэк шешу өтінімі жіберілді!', 'success');
+        }
+
+        // ==================== ДҮКЕН ЛОГИКАСЫ ====================
+        function approveSale(saleId) {
+            const sale = state.sales.find(s => s.id === saleId);
+            if (!sale || sale.status !== 'pending') return;
+
+            sale.status = 'approved';
+
+            const buyer = state.users.find(u => u.id === sale.userId);
+            if (buyer) {
+                buyer.confirmedSalesCount += 1;
+
+                // 1-деңгейлі шақырушыға кешбэк есептеу
+                if (buyer.referrerId) {
+                    const level1User = state.users.find(u => u.id === buyer.referrerId);
+                    if (level1User && state.settings.level1Percent > 0) {
+                        const bonus1 = Math.round(sale.amount * (state.settings.level1Percent / 100));
+                        level1User.cashbackBalance += bonus1;
+                        state.cashbackLogs.unshift({
+                            id: 'CB-' + Date.now() + '1',
+                            toUserId: level1User.id,
+                            fromUserId: buyer.id,
+                            saleAmount: sale.amount,
+                            bonusAmount: bonus1,
+                            level: 1,
+                            date: new Date().toLocaleTimeString('kk-KZ', { hour: '2-digit', minute: '2-digit' })
+                        });// 2-деңгейлі шақырушыға кешбэк есептеу
+                        if (level1User.referrerId && state.settings.level2Percent > 0) {
+                            const level2User = state.users.find(u => u.id === level1User.referrerId);
+                            if (level2User) {
+                                const bonus2 = Math.round(sale.amount * (state.settings.level2Percent / 100));
+                                level2User.cashbackBalance += bonus2;
+                                state.cashbackLogs.unshift({
+                                    id: 'CB-' + Date.now() + '2',
+                                    toUserId: level2User.id,
+                                    fromUserId: buyer.id,
+                                    saleAmount: sale.amount,
+                                    bonusAmount: bonus2,
+                                    level: 2,
+                                    date: new Date().toLocaleTimeString('kk-KZ', { hour: '2-digit', minute: '2-digit' })
+                                });
+                            }
+                        }
+                    }
+                }
+            }
+
+            saveState();
+            showToast('Сауда расталды және кешбэктер есептелді!', 'success');
+        }
+
+        function rejectSale(saleId) {
+            const sale = state.sales.find(s => s.id === saleId);
+            if (!sale || sale.status !== 'pending') return;
+            sale.status = 'rejected';
+            saveState();
+            showToast('Сауда өтінімі қабылданбады.', 'info');
+        }
+
+        // ==================== АДМИН ЛОГИКАСЫ ====================
+        function saveAdminSettings(e) {
+            e.preventDefault();
+            const l1 = parseFloat(document.getElementById('admin-level1-pct').value);
+            const l2 = parseFloat(document.getElementById('admin-level2-pct').value);
+            if (isNaN(l1) || isNaN(l2)) return;
+
+            state.settings.level1Percent = l1;
+            state.settings.level2Percent = l2;
+            saveState();
+            showToast('Кешбэк пайыздары жаңартылды!', 'success');
+        }
+
+        function addNewStore(e) {
+            e.preventDefault();
+            const name = document.getElementById('new-store-name').value.trim();
+            if (!name) return;
+
+            const nextId = 'ST-' + (101 + state.stores.length);
+            state.stores.push({ id: nextId, name: name });
+            document.getElementById('new-store-name').value = '';
+            saveState();
+            showToast("${name}" (${nextId}) дүкені қосылды!, 'success');
+        }
+
+        function approveWithdrawal(wdId) {
+            const wd = state.withdrawals.find(w => w.id === wdId);
+            if (!wd || wd.status !== 'pending') return;
+            wd.status = 'paid';
+            saveState();
+            showToast('Төлем расталды!', 'success');
+        }
+
+        function rejectWithdrawal(wdId) {
+            const wd = state.withdrawals.find(w => w.id === wdId);
+            if (!wd || wd.status !== 'pending') return;
+            wd.status = 'rejected';
+            // Қаражатты қайтару
+            const user = state.users.find(u => u.id === wd.userId);
+            if (user) user.cashbackBalance += wd.amount;
+            saveState();
+            showToast('Өтінім қабылданбады, қаражат балансқа қайтарылды.', 'info');
+        }
+
+        // ==================== ИНТЕРФЕЙСТІ ЖАҢАРТУ (RENDER) ====================
+        function renderAll() {
+            // Бөлімдерді көрсету/жасыру
+            ['client', 'store', 'admin'].forEach(r => {
+                const view = document.getElementById(view-${r});
+                const btn = document.getElementById(nav-${r});
+                if (state.currentRole === r) {
+                    view.classList.remove('hidden');btn.className = 'tab-transition flex-1 sm:flex-none px-4 py-2 rounded-lg text-sm font-medium bg-white text-indigo-600 shadow-sm';
+                } else {
+                    view.classList.add('hidden');
+                    btn.className = 'tab-transition flex-1 sm:flex-none px-4 py-2 rounded-lg text-sm font-medium text-gray-600 hover:text-gray-900';
+                }
+            });
+
+            renderClientView();
+            renderStoreView();
+            renderAdminView();
+        }
+
+        function renderClientView() {
+            // Клиент таңдау тізімі
+            const selector = document.getElementById('client-selector');
+            selector.innerHTML = state.users.map(u => 
+                <option value="${u.id}" ${u.id === state.currentClientId ? 'selected' : ''}>${u.name} (${u.id})</option>
+            ).join('');
+
+            const user = state.users.find(u => u.id === state.currentClientId) || state.users[0];
+            if (!user) return;
+
+            // Тақырыпша
+            const referrer = user.referrerId ? state.users.find(u => u.id === user.referrerId) : null;
+            const refText = referrer ? ${referrer.name} (${referrer.id}) : 'тікелей тіркелген';
+            document.getElementById('client-subtitle').textContent = ${user.name} (${user.id}) • Шақырушы: ${refText};
+
+            // Статистика карточкалары
+            document.getElementById('stat-ref-code').textContent = user.id;
+            const isOpen = user.confirmedSalesCount >= 1;
+            const badge = document.getElementById('stat-code-badge');
+            badge.textContent = isOpen ? 'Ашық' : 'Жабық';
+            badge.className = isOpen 
+                ? 'px-2 py-0.5 text-xs font-medium rounded-full bg-green-100 text-green-700'
+                : 'px-2 py-0.5 text-xs font-medium rounded-full bg-amber-100 text-amber-700';
+
+            document.getElementById('stat-confirmed-sales').textContent = 
+                Расталған сауда: ${user.confirmedSalesCount} • ${isOpen ? 'Код ашық' : 'Код жабық'};
+            
+            document.getElementById('stat-cashback').textContent = formatMoney(user.cashbackBalance);
+
+            const myReferrals = state.users.filter(u => u.referrerId === user.id);
+            document.getElementById('stat-referrals-count').textContent = ${myReferrals.length} адам;
+
+            // Дүкендер тізімі (сауда жіберу формасында)
+            const storeSelect = document.getElementById('sale-store-select');
+            storeSelect.innerHTML = state.stores.map(s => 
+                <option value="${s.id}">${s.name} (${s.id})</option>
+            ).join('');
+
+            // Ескерту мәтіні
+            document.getElementById('sale-note-text').textContent = isOpen
+                ? 'Ескерту: өз саудаңыздан 0 сўм, кодыңыз ашық — достарыңызды шақырып кешбэк жинай аласыз.'
+                : 'Ескерту: өз саудаңыздан 0 сўм, алғашқы расталған саудадан кейін кодыңыз ашылады.';
+
+            // Маған тіркелген адамдар
+            const refListEl = document.getElementById('my-referrals-list');
+            if (myReferrals.length === 0) {
+                refListEl.innerHTML = <p class="text-sm text-gray-400 py-4">Әзірге сізге ешкім тіркелмеген.</p>;
+            } else {
+                refListEl.innerHTML = <div class="space-y-2"> + myReferrals.map(r => `
+                    <div class="flex items-center justify-between p-3 bg-gray-50 rounded-xl border border-gray-100">
+                        <div>
+                            <p class="text-sm font-semibold text-gray-800">${r.name} <span class="text-xs text-indigo-600">(${r.id})</span></p>
+                            <p class="text-xs text-gray-500">Расталған сауда: ${r.confirmedSalesCount}</p>
+                        </div>
+                        <span class="px-2.5 py-1 text-xs font-medium rounded-lg ${r.confirmedSalesCount > 0 ? 'bg-green-100 text-green-700' : 'bg-gray-200 text-gray-600'}">${r.confirmedSalesCount > 0 ? 'Белсенді' : 'Сауда жасамаған'}
+                        </span>
+                    </div>
+                ).join('') + </div>;
+            }
+
+            // Маған есептелген кешбэктер
+            const myLogs = state.cashbackLogs.filter(l => l.toUserId === user.id);
+            const cbListEl = document.getElementById('my-cashbacks-list');
+            if (myLogs.length === 0) {
+                cbListEl.innerHTML = <p class="text-sm text-gray-400 py-4">Әзірге кешбэк түсімдері жоқ.</p>;
+            } else {
+                cbListEl.innerHTML = <div class="space-y-2"> + myLogs.map(log => {
+                    const fromUser = state.users.find(u => u.id === log.fromUserId);
+                    return 
+                        <div class="flex items-center justify-between p-3 bg-emerald-50/60 rounded-xl border border-emerald-100">
+                            <div>
+                                <p class="text-sm font-semibold text-gray-800">+${formatMoney(log.bonusAmount)}</p>
+                                <p class="text-xs text-gray-500">${fromUser ? fromUser.name : log.fromUserId} саудасынан (${log.level}-деңгей) • ${log.date}</p>
+                            </div>
+                            <span class="text-xs font-medium text-emerald-700 bg-emerald-100 px-2 py-1 rounded-lg">Есептелді</span>
+                        </div>
+                    ;
+                }).join('') + </div>;
+            }
+
+            // Менің сауда өтінімдерім
+            const mySales = state.sales.filter(s => s.userId === user.id && s.id !== 'SL-1000');
+            const mySalesEl = document.getElementById('my-sales-list');
+            if (mySales.length === 0) {
+                mySalesEl.innerHTML = <p class="text-sm text-gray-400">Сіз әлі сауда өтінімін жіберген жоқсыз.</p>;
+            } else {
+                mySalesEl.innerHTML = <div class="space-y-2"> + mySales.map(s => {
+                    const st = state.stores.find(store => store.id === s.storeId);
+                    const statusMap = {
+                        pending: '<span class="px-2.5 py-1 text-xs font-medium rounded-lg bg-amber-100 text-amber-700">Дүкенші күтілуде</span>',
+                        approved: '<span class="px-2.5 py-1 text-xs font-medium rounded-lg bg-emerald-100 text-emerald-700">Расталды</span>',
+                        rejected: '<span class="px-2.5 py-1 text-xs font-medium rounded-lg bg-red-100 text-red-700">Қабылданбады</span>'
+                    };
+                    return 
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between p-3 bg-gray-50 rounded-xl border border-gray-100 gap-2">
+                            <div>
+                                <p class="text-sm font-semibold text-gray-900">${s.item} — ${formatMoney(s.amount)}</p>
+                                <p class="text-xs text-gray-500">Дүкен: ${st ? st.name : s.storeId} • Уақыты: ${s.date}</p>
+                            </div>
+                            <div>${statusMap[s.status]}</div>
+                        </div>
+                    ;
+                }).join('') + </div>`;
+            }
+
+            // Менің шешу өтінімдерім
+            const myWds = state.withdrawals.filter(w => w.userId === user.id);
+            const wdContainer = document.getElementById('my-withdrawals-list');
+            const wdItems = document.getElementById('my-withdrawals-items');
+            if (myWds.length > 0) {
+                wdContainer.classList.remove('hidden');
+                wdItems.innerHTML = myWds.map(w => {
+                    const stBadge = w.status === 'pending' 
+                        ? '<span class="px-2 py-0.5 text-xs bg-amber-100 text-amber-700 rounded-md">Қаралуда</span>'
+                        : w.status === 'paid'? '<span class="px-2 py-0.5 text-xs bg-emerald-100 text-emerald-700 rounded-md">Төленді</span>'
+                        : '<span class="px-2 py-0.5 text-xs bg-red-100 text-red-700 rounded-md">Бас тартылды</span>';
+                    return 
+                        <div class="flex justify-between items-center p-2.5 bg-gray-50 rounded-xl text-xs">
+                            <span><strong>${formatMoney(w.amount)}</strong> (${w.details})</span>
+                            ${stBadge}
+                        </div>
+                    ;
+                }).join('');
+            } else {
+                wdContainer.classList.add('hidden');
+            }
+        }
+
+        function renderStoreView() {
+            const storeSelector = document.getElementById('store-selector');
+            storeSelector.innerHTML = state.stores.map(s => 
+                <option value="${s.id}" ${s.id === state.currentStoreId ? 'selected' : ''}>${s.name} (${s.id})</option>
+            ).join('');
+
+            const store = state.stores.find(s => s.id === state.currentStoreId) || state.stores[0];
+            if (!store) return;
+
+            document.getElementById('store-subtitle').textContent = ${store.name} (${store.id}) • Сауда өтінімдерін растау;
+
+            const storeSales = state.sales.filter(s => s.storeId === store.id && s.id !== 'SL-1000');
+            const pending = storeSales.filter(s => s.status === 'pending');
+            const approved = storeSales.filter(s => s.status === 'approved');
+            const volume = approved.reduce((sum, s) => sum + s.amount, 0);
+
+            document.getElementById('store-pending-count').textContent = pending.length;
+            document.getElementById('store-approved-count').textContent = approved.length;
+            document.getElementById('store-total-volume').textContent = formatMoney(volume);
+
+            const listEl = document.getElementById('store-orders-list');
+            if (storeSales.length === 0) {
+                listEl.innerHTML = <p class="text-sm text-gray-400 py-4">Бұл дүкенге әзірге сауда өтінімдері түскен жоқ.</p>;
+            } else {
+                listEl.innerHTML = storeSales.map(s => {
+                    const buyer = state.users.find(u => u.id === s.userId);
+                    return 
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between p-4 bg-gray-50 rounded-xl border border-gray-200 gap-3">
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <span class="font-bold text-gray-900">${buyer ? buyer.name : s.userId}</span>
+                                    <span class="text-xs px-2 py-0.5 bg-indigo-100 text-indigo-700 rounded-md font-medium">${s.userId}</span>
+                                    <span class="text-xs text-gray-400">${s.date}</span>
+                                </div>
+                                <p class="text-sm text-gray-700 mt-1">Тауар: <strong>${s.item}</strong> • Сомасы: <strong class="text-emerald-700">${formatMoney(s.amount)}</strong></p>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                ${s.status === 'pending' ? 
+                                    <button onclick="approveSale('${s.id}')" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-xl transition">
+                                        Растау
+                                    </button>
+                                    <button onclick="rejectSale('${s.id}')" class="px-3 py-2 bg-red-100 hover:bg-red-200 text-red-700 text-xs font-semibold rounded-xl transition">
+                                        Бас тарт</button>
+                                 : s.status === 'approved' ? 
+                                    <span class="px-3 py-1.5 bg-emerald-100 text-emerald-800 text-xs font-semibold rounded-xl">✓ Расталған</span>
+                                 : 
+                                    <span class="px-3 py-1.5 bg-red-100 text-red-800 text-xs font-semibold rounded-xl">✕ Қабылданбаған</span>
+                                }
+                            </div>
+                        </div>
+                    ;
+                }).join('');
+            }
+        }
+
+        function renderAdminView() {
+            document.getElementById('admin-level1-pct').value = state.settings.level1Percent;
+            document.getElementById('admin-level2-pct').value = state.settings.level2Percent;
+
+            // Дүкендер тізімі
+            document.getElementById('admin-stores-list').innerHTML = state.stores.map(s => 
+                <span class="px-3 py-1.5 bg-gray-100 text-gray-800 text-xs font-medium rounded-lg border border-gray-200">
+                    ${s.name} (${s.id})
+                </span>
+            ).join('');
+
+            // Шешу өтінімдері
+            const wdList = document.getElementById('admin-withdrawals-list');
+            if (state.withdrawals.length === 0) {
+                wdList.innerHTML = <p class="text-sm text-gray-400">Кешбэк шешу өтінімдері жоқ.</p>;
+            } else {
+                wdList.innerHTML = state.withdrawals.map(w => {
+                    const u = state.users.find(user => user.id === w.userId);
+                    return 
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between p-3.5 bg-gray-50 rounded-xl border border-gray-200 gap-3">
+                            <div>
+                                <p class="text-sm font-bold text-gray-900">${u ? u.name : w.userId} (${w.userId}) — <span class="text-blue-600">${formatMoney(w.amount)}</span></p>
+                                <p class="text-xs text-gray-600 mt-0.5">Реквизит: ${w.details} • Уақыты: ${w.date}</p>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                ${w.status === 'pending' ? 
+                                    <button onclick="approveWithdrawal('${w.id}')" class="px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-xl">
+                                        Төленді деп белгілеу
+                                    </button>
+                                    <button onclick="rejectWithdrawal('${w.id}')" class="px-3 py-2 bg-red-100 hover:bg-red-200 text-red-700 text-xs font-semibold rounded-xl">
+                                        Бас тарту
+                                    </button>
+                                 : w.status === 'paid' ? 
+                                    <span class="px-3 py-1 bg-emerald-100 text-emerald-700 text-xs font-semibold rounded-lg">Төленді</span>
+                                 : 
+                                    <span class="px-3 py-1 bg-red-100 text-red-700 text-xs font-semibold rounded-lg">Қайтарылды</span>
+                                }
+                            </div>
+                        </div>
+                    ;
+                }).join('');
+            }
+
+            // Қатысушылар кестесі
+            document.getElementById('admin-users-table').innerHTML = state.users.map(u => {
+                const ref = u.referrerId ? state.users.find(x => x.id === u.referrerId) : null;
+                return `
+                    <tr class="hover:bg-gray-50">
+                        <td class="px-4 py-3 font-medium text-gray-900">${u.name} <span class="text-indigo-600">(${u.id})</span></td><td class="px-4 py-3">${ref ? ${ref.name} (${ref.id}) : 'Тікелей'}</td>
+                        <td class="px-4 py-3">${u.confirmedSalesCount}</td>
+                        <td class="px-4 py-3">
+                            <span class="px-2 py-0.5 text-xs rounded-full ${u.confirmedSalesCount > 0 ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-600'}">
+                                ${u.confirmedSalesCount > 0 ? 'Ашық' : 'Жабық'}
+                            </span>
+                        </td>
+                        <td class="px-4 py-3 font-semibold text-gray-900">${formatMoney(u.cashbackBalance)}</td>
+                    </tr>
+                ;
+            }).join('');
+        }
+
+        // Бастапқы жүктеу
+        window.onload = function() {
+            renderAll();
+        };
+    </script>
+</body>
+</html>
+``
